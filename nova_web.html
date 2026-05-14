@@ -1,0 +1,2462 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>⚡ NOVA AI</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap");
+
+      :root {
+        --cyan: #00ffcc;
+        --blue: #00aaff;
+        --gold: #ffcc00;
+        --green: #00ff88;
+        --red: #ff4444;
+        --pink: #ff00aa;
+        --bg: #020208;
+        --bg2: #080814;
+        --panel: rgba(0, 255, 204, 0.04);
+        --border: rgba(0, 255, 204, 0.15);
+        --text: #c8f0e8;
+        --dim: #445566;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Share Tech Mono", monospace;
+        min-height: 100vh;
+        overflow: hidden;
+        cursor: crosshair;
+      }
+
+      /* ── SCANLINES ── */
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 2px,
+          rgba(0, 255, 204, 0.015) 2px,
+          rgba(0, 255, 204, 0.015) 4px
+        );
+        pointer-events: none;
+        z-index: 9999;
+      }
+
+      /* ── PARTICLES CANVAS ── */
+      #particles {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+      }
+
+      /* ── MAIN LAYOUT ── */
+      #app {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: 1fr 420px;
+        grid-template-rows: 60px 1fr 120px;
+        height: 100vh;
+        gap: 0;
+      }
+
+      /* ── HEADER ── */
+      #header {
+        grid-column: 1/-1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 28px;
+        border-bottom: 1px solid var(--border);
+        background: rgba(2, 2, 8, 0.9);
+        backdrop-filter: blur(20px);
+      }
+
+      #logo {
+        font-family: "Orbitron", monospace;
+        font-size: 22px;
+        font-weight: 900;
+        color: var(--cyan);
+        text-shadow:
+          0 0 20px var(--cyan),
+          0 0 40px rgba(0, 255, 204, 0.3);
+        letter-spacing: 4px;
+      }
+      #logo span {
+        color: var(--blue);
+      }
+
+      #header-right {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+
+      .hbtn {
+        background: rgba(0, 255, 204, 0.06);
+        border: 1px solid var(--border);
+        color: var(--cyan);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 11px;
+        padding: 6px 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+        letter-spacing: 1px;
+        clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+      }
+      .hbtn:hover {
+        background: rgba(0, 255, 204, 0.15);
+        box-shadow: 0 0 15px rgba(0, 255, 204, 0.2);
+      }
+      .hbtn.active {
+        background: rgba(0, 255, 204, 0.2);
+        border-color: var(--cyan);
+        color: #000;
+        background: var(--cyan);
+      }
+      .hbtn.danger {
+        border-color: rgba(255, 68, 68, 0.4);
+        color: var(--red);
+      }
+      .hbtn.danger:hover {
+        background: rgba(255, 68, 68, 0.15);
+      }
+
+      #status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 10px var(--green);
+        animation: pulse-dot 2s infinite;
+      }
+      @keyframes pulse-dot {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+      }
+
+      #mode-badge {
+        font-size: 10px;
+        padding: 4px 10px;
+        border: 1px solid var(--green);
+        color: var(--green);
+        letter-spacing: 2px;
+      }
+
+      /* ── FACE PANEL ── */
+      #face-panel {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        border-right: 1px solid var(--border);
+        background: radial-gradient(
+          ellipse at center,
+          rgba(0, 170, 255, 0.04) 0%,
+          transparent 70%
+        );
+        overflow: hidden;
+      }
+
+      /* Holographic face */
+      #face-wrap {
+        position: relative;
+        width: 320px;
+        height: 320px;
+      }
+
+      #face-svg {
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Rings */
+      .ring {
+        fill: none;
+        stroke-width: 1.5;
+        transform-origin: 160px 160px;
+      }
+      .ring1 {
+        stroke: rgba(0, 255, 204, 0.6);
+        animation: spin1 8s linear infinite;
+      }
+      .ring2 {
+        stroke: rgba(0, 170, 255, 0.4);
+        animation: spin2 12s linear infinite reverse;
+      }
+      .ring3 {
+        stroke: rgba(0, 255, 204, 0.2);
+        animation: spin3 20s linear infinite;
+      }
+      .ring4 {
+        stroke: rgba(255, 204, 0, 0.15);
+        animation: spin1 30s linear infinite reverse;
+        stroke-dasharray: 4 8;
+      }
+
+      @keyframes spin1 {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes spin2 {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes spin3 {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Face glow */
+      #face-glow {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 50% 45%,
+          rgba(0, 170, 255, 0.15) 0%,
+          rgba(0, 255, 204, 0.05) 40%,
+          transparent 70%
+        );
+        animation: breathe 4s ease-in-out infinite;
+      }
+      @keyframes breathe {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 0.7;
+        }
+        50% {
+          transform: scale(1.05);
+          opacity: 1;
+        }
+      }
+
+      /* NOVA state rings */
+      #state-ring {
+        position: absolute;
+        inset: -20px;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        transition: all 0.5s;
+      }
+      .state-idle #state-ring {
+        border-color: rgba(0, 255, 204, 0.2);
+        box-shadow: 0 0 20px rgba(0, 255, 204, 0.1) inset;
+      }
+      .state-listening #state-ring {
+        border-color: var(--green);
+        box-shadow: 0 0 40px rgba(0, 255, 136, 0.4) inset;
+        animation: listen-pulse 0.8s ease-in-out infinite;
+      }
+      .state-thinking #state-ring {
+        border-color: var(--gold);
+        box-shadow: 0 0 40px rgba(255, 204, 0, 0.3) inset;
+      }
+      .state-speaking #state-ring {
+        border-color: var(--blue);
+        box-shadow: 0 0 40px rgba(0, 170, 255, 0.4) inset;
+        animation: speak-pulse 0.4s ease-in-out infinite;
+      }
+
+      @keyframes listen-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.03);
+        }
+      }
+      @keyframes speak-pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.02);
+        }
+      }
+
+      /* Face data lines */
+      #data-lines {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 400px;
+        height: 400px;
+        pointer-events: none;
+      }
+
+      /* State label */
+      #state-label {
+        margin-top: 24px;
+        font-family: "Orbitron", monospace;
+        font-size: 13px;
+        letter-spacing: 4px;
+        color: var(--cyan);
+        text-shadow: 0 0 15px var(--cyan);
+        min-height: 20px;
+        transition: all 0.3s;
+      }
+
+      /* Voice visualizer */
+      #voice-viz {
+        display: flex;
+        gap: 3px;
+        align-items: center;
+        height: 40px;
+        margin-top: 12px;
+      }
+      .vbar {
+        width: 4px;
+        border-radius: 2px;
+        background: var(--cyan);
+        opacity: 0.6;
+        animation: vbar-idle 2s ease-in-out infinite;
+      }
+      .vbar:nth-child(1) {
+        animation-delay: 0s;
+        height: 8px;
+      }
+      .vbar:nth-child(2) {
+        animation-delay: 0.1s;
+        height: 16px;
+      }
+      .vbar:nth-child(3) {
+        animation-delay: 0.2s;
+        height: 24px;
+      }
+      .vbar:nth-child(4) {
+        animation-delay: 0.3s;
+        height: 32px;
+      }
+      .vbar:nth-child(5) {
+        animation-delay: 0.4s;
+        height: 24px;
+      }
+      .vbar:nth-child(6) {
+        animation-delay: 0.3s;
+        height: 16px;
+      }
+      .vbar:nth-child(7) {
+        animation-delay: 0.2s;
+        height: 10px;
+      }
+      .vbar:nth-child(8) {
+        animation-delay: 0.1s;
+        height: 6px;
+      }
+
+      @keyframes vbar-idle {
+        0%,
+        100% {
+          transform: scaleY(0.3);
+          opacity: 0.3;
+        }
+        50% {
+          transform: scaleY(1);
+          opacity: 0.7;
+        }
+      }
+
+      .state-listening .vbar {
+        animation: vbar-listen 0.3s ease-in-out infinite;
+        opacity: 1;
+        background: var(--green);
+      }
+      .state-speaking .vbar {
+        animation: vbar-speak 0.2s ease-in-out infinite;
+        opacity: 1;
+        background: var(--blue);
+      }
+      .state-thinking .vbar {
+        animation: vbar-think 0.6s ease-in-out infinite;
+        opacity: 0.8;
+        background: var(--gold);
+      }
+
+      @keyframes vbar-listen {
+        0%,
+        100% {
+          transform: scaleY(0.5);
+        }
+        50% {
+          transform: scaleY(1.2);
+        }
+      }
+      @keyframes vbar-speak {
+        0%,
+        100% {
+          transform: scaleY(0.4);
+        }
+        50% {
+          transform: scaleY(1.5);
+        }
+      }
+      @keyframes vbar-think {
+        0%,
+        100% {
+          transform: scaleY(0.2);
+        }
+        50% {
+          transform: scaleY(0.8);
+        }
+      }
+
+      /* Metrics */
+      #metrics {
+        display: flex;
+        gap: 24px;
+        margin-top: 20px;
+      }
+      .metric {
+        text-align: center;
+        font-size: 10px;
+        color: var(--dim);
+        letter-spacing: 1px;
+      }
+      .metric-val {
+        display: block;
+        font-family: "Orbitron", monospace;
+        font-size: 16px;
+        color: var(--cyan);
+        font-weight: 700;
+      }
+
+      /* Timer ring */
+      #timer-wrap {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        display: none;
+      }
+      #timer-svg {
+        width: 60px;
+        height: 60px;
+      }
+      #timer-text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-family: "Orbitron", monospace;
+        font-size: 11px;
+        color: var(--gold);
+        font-weight: 700;
+      }
+
+      /* Weather card */
+      #weather-card {
+        position: absolute;
+        bottom: 20px;
+        left: 20px;
+        background: rgba(0, 170, 255, 0.08);
+        border: 1px solid rgba(0, 170, 255, 0.2);
+        padding: 10px 16px;
+        font-size: 11px;
+        color: var(--blue);
+        letter-spacing: 1px;
+        display: none;
+      }
+
+      /* ── CHAT PANEL ── */
+      #chat-panel {
+        display: flex;
+        flex-direction: column;
+        background: rgba(8, 8, 20, 0.95);
+        overflow: hidden;
+      }
+
+      #chat-box {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        scroll-behavior: smooth;
+      }
+      #chat-box::-webkit-scrollbar {
+        width: 4px;
+      }
+      #chat-box::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      #chat-box::-webkit-scrollbar-thumb {
+        background: var(--border);
+        border-radius: 2px;
+      }
+
+      .msg {
+        margin-bottom: 14px;
+        animation: msg-in 0.3s ease-out;
+      }
+      @keyframes msg-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .msg-user {
+        text-align: right;
+      }
+      .msg-nova {
+        text-align: left;
+      }
+
+      .bubble {
+        display: inline-block;
+        max-width: 85%;
+        padding: 10px 14px;
+        font-size: 12px;
+        line-height: 1.6;
+        position: relative;
+      }
+      .bubble-user {
+        background: rgba(255, 204, 68, 0.08);
+        border: 1px solid rgba(255, 204, 68, 0.2);
+        color: #fff0c0;
+        clip-path: polygon(
+          0 0,
+          100% 0,
+          100% calc(100% - 8px),
+          calc(100% - 8px) 100%,
+          0 100%
+        );
+      }
+      .bubble-nova {
+        background: rgba(0, 255, 204, 0.06);
+        border: 1px solid rgba(0, 255, 204, 0.15);
+        color: var(--text);
+        clip-path: polygon(
+          0 0,
+          100% 0,
+          100% 100%,
+          8px 100%,
+          0 calc(100% - 8px)
+        );
+      }
+      .bubble-system {
+        background: rgba(0, 170, 255, 0.06);
+        border: 1px solid rgba(0, 170, 255, 0.15);
+        color: var(--blue);
+        font-size: 11px;
+        clip-path: none;
+      }
+
+      .msg-label {
+        font-size: 9px;
+        letter-spacing: 2px;
+        margin-bottom: 4px;
+        opacity: 0.5;
+      }
+      .msg-user .msg-label {
+        color: var(--gold);
+      }
+      .msg-nova .msg-label {
+        color: var(--cyan);
+      }
+
+      .msg-time {
+        font-size: 9px;
+        opacity: 0.3;
+        margin-top: 3px;
+        letter-spacing: 1px;
+      }
+
+      /* Typing dots */
+      #typing {
+        display: none;
+        padding: 10px 14px;
+        background: rgba(0, 255, 204, 0.04);
+        border: 1px solid var(--border);
+        width: fit-content;
+        margin-bottom: 14px;
+      }
+      #typing span {
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--cyan);
+        margin: 0 2px;
+        animation: typing-dot 1.2s infinite;
+      }
+      #typing span:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      #typing span:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      @keyframes typing-dot {
+        0%,
+        80%,
+        100% {
+          transform: scale(0.6);
+          opacity: 0.4;
+        }
+        40% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      /* ── INPUT PANEL ── */
+      #input-panel {
+        grid-column: 1/-1;
+        padding: 14px 24px;
+        border-top: 1px solid var(--border);
+        background: rgba(2, 2, 8, 0.95);
+        backdrop-filter: blur(20px);
+      }
+
+      #input-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-bottom: 10px;
+      }
+
+      #user-input {
+        flex: 1;
+        background: rgba(0, 255, 204, 0.04);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 13px;
+        padding: 12px 16px;
+        outline: none;
+        transition: all 0.2s;
+        clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+      }
+      #user-input:focus {
+        border-color: rgba(0, 255, 204, 0.5);
+        box-shadow: 0 0 20px rgba(0, 255, 204, 0.1);
+        background: rgba(0, 255, 204, 0.07);
+      }
+      #user-input::placeholder {
+        color: var(--dim);
+      }
+
+      .ibtn {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--cyan);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 11px;
+        letter-spacing: 1px;
+        padding: 12px 16px;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+        clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+      }
+      .ibtn:hover {
+        background: rgba(0, 255, 204, 0.1);
+        box-shadow: 0 0 15px rgba(0, 255, 204, 0.15);
+      }
+      .ibtn.primary {
+        background: var(--cyan);
+        color: #000;
+        border-color: var(--cyan);
+        font-weight: 700;
+      }
+      .ibtn.primary:hover {
+        box-shadow: 0 0 25px rgba(0, 255, 204, 0.5);
+      }
+      .ibtn.mic-active {
+        background: rgba(255, 68, 68, 0.2);
+        border-color: var(--red);
+        color: var(--red);
+        animation: mic-pulse 0.8s infinite;
+      }
+      @keyframes mic-pulse {
+        0%,
+        100% {
+          box-shadow: 0 0 10px rgba(255, 68, 68, 0.3);
+        }
+        50% {
+          box-shadow: 0 0 25px rgba(255, 68, 68, 0.6);
+        }
+      }
+      .ibtn.auto-active {
+        background: rgba(0, 255, 136, 0.15);
+        border-color: var(--green);
+        color: var(--green);
+      }
+
+      /* Quick buttons */
+      #quick-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .qbtn {
+        background: rgba(0, 255, 204, 0.03);
+        border: 1px solid rgba(0, 255, 204, 0.1);
+        color: var(--dim);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 10px;
+        letter-spacing: 1px;
+        padding: 5px 12px;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .qbtn:hover {
+        border-color: rgba(0, 255, 204, 0.3);
+        color: var(--cyan);
+        background: rgba(0, 255, 204, 0.06);
+      }
+
+      /* ── SETTINGS PANEL ── */
+      #settings-panel {
+        position: fixed;
+        top: 0;
+        right: -360px;
+        bottom: 0;
+        width: 340px;
+        background: rgba(4, 4, 16, 0.98);
+        border-left: 1px solid var(--border);
+        backdrop-filter: blur(30px);
+        z-index: 1000;
+        transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        padding: 24px;
+        overflow-y: auto;
+      }
+      #settings-panel.open {
+        right: 0;
+      }
+
+      .s-title {
+        font-family: "Orbitron", monospace;
+        font-size: 14px;
+        color: var(--cyan);
+        letter-spacing: 3px;
+        margin-bottom: 24px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 12px;
+      }
+      .s-group {
+        margin-bottom: 20px;
+      }
+      .s-label {
+        font-size: 10px;
+        color: var(--dim);
+        letter-spacing: 2px;
+        margin-bottom: 8px;
+        display: block;
+      }
+      .s-input {
+        width: 100%;
+        background: rgba(0, 255, 204, 0.04);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 12px;
+        padding: 8px 12px;
+        outline: none;
+      }
+      .s-input:focus {
+        border-color: rgba(0, 255, 204, 0.4);
+      }
+      .s-range {
+        width: 100%;
+        accent-color: var(--cyan);
+        cursor: pointer;
+      }
+      .s-toggle {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 0;
+        border-bottom: 1px solid rgba(0, 255, 204, 0.05);
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .toggle-switch {
+        width: 36px;
+        height: 18px;
+        background: rgba(0, 255, 204, 0.1);
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        position: relative;
+        transition: all 0.3s;
+      }
+      .toggle-switch::after {
+        content: "";
+        position: absolute;
+        top: 2px;
+        left: 2px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--dim);
+        transition: all 0.3s;
+      }
+      .toggle-switch.on {
+        background: rgba(0, 255, 204, 0.2);
+        border-color: var(--cyan);
+      }
+      .toggle-switch.on::after {
+        left: 20px;
+        background: var(--cyan);
+      }
+
+      .s-select {
+        width: 100%;
+        background: rgba(0, 255, 204, 0.04);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: "Share Tech Mono", monospace;
+        font-size: 11px;
+        padding: 8px;
+        outline: none;
+      }
+
+      /* ── NOTES PANEL ── */
+      #notes-panel {
+        position: fixed;
+        top: 60px;
+        left: -320px;
+        bottom: 120px;
+        width: 300px;
+        background: rgba(4, 4, 16, 0.98);
+        border-right: 1px solid var(--border);
+        z-index: 100;
+        transition: left 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        padding: 20px;
+        overflow-y: auto;
+      }
+      #notes-panel.open {
+        left: 0;
+      }
+      .note-item {
+        background: rgba(0, 255, 204, 0.04);
+        border: 1px solid var(--border);
+        padding: 10px;
+        margin-bottom: 8px;
+        font-size: 11px;
+        position: relative;
+      }
+      .note-del {
+        position: absolute;
+        top: 6px;
+        right: 8px;
+        color: var(--red);
+        cursor: pointer;
+        font-size: 14px;
+        background: none;
+        border: none;
+      }
+
+      /* ── TOAST ── */
+      #toast {
+        position: fixed;
+        bottom: 140px;
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        background: rgba(0, 255, 204, 0.1);
+        border: 1px solid var(--cyan);
+        color: var(--cyan);
+        padding: 10px 24px;
+        font-size: 12px;
+        letter-spacing: 2px;
+        opacity: 0;
+        transition: all 0.3s;
+        pointer-events: none;
+        z-index: 9998;
+      }
+      #toast.show {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* ── OFFLINE OVERLAY ── */
+      #offline-badge {
+        position: fixed;
+        top: 70px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(255, 68, 68, 0.1);
+        border: 1px solid var(--red);
+        color: var(--red);
+        padding: 6px 20px;
+        font-size: 11px;
+        letter-spacing: 3px;
+        display: none;
+        z-index: 500;
+      }
+
+      /* responsive vbar ids */
+      #face-panel .vbar:nth-child(odd) {
+        animation-delay: 0.15s;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="particles"></canvas>
+
+    <div id="app">
+      <!-- HEADER -->
+      <div id="header">
+        <div style="display: flex; align-items: center; gap: 16px">
+          <div id="logo">N<span>O</span>VA</div>
+          <div id="status-dot"></div>
+          <div id="mode-badge">ONLINE</div>
+        </div>
+        <div id="header-right">
+          <button class="hbtn" onclick="toggleNotes()">📋 NOTES</button>
+          <button class="hbtn" id="offline-btn" onclick="toggleOffline()">
+            🌐 ONLINE
+          </button>
+          <button class="hbtn danger" onclick="sysCmd('shutdown')">
+            ⏻ SHUTDOWN
+          </button>
+          <button class="hbtn danger" onclick="sysCmd('restart')">
+            ↺ RESTART
+          </button>
+          <button class="hbtn" onclick="sysCmd('lock')">🔒 LOCK</button>
+          <button class="hbtn" onclick="openSettings()">⚙ SETTINGS</button>
+        </div>
+      </div>
+
+      <!-- FACE PANEL -->
+      <div id="face-panel">
+        <div id="face-wrap" class="state-idle">
+          <div id="state-ring"></div>
+          <svg
+            id="face-svg"
+            viewBox="0 0 320 320"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <radialGradient id="faceGrad" cx="50%" cy="45%" r="50%">
+                <stop offset="0%" stop-color="#004466" stop-opacity="0.8" />
+                <stop offset="60%" stop-color="#001122" stop-opacity="0.6" />
+                <stop offset="100%" stop-color="#000000" stop-opacity="0.3" />
+              </radialGradient>
+              <filter id="glow">
+                <feGaussianBlur stdDeviation="3" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <filter id="glow2">
+                <feGaussianBlur stdDeviation="6" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Outer rings -->
+            <circle
+              class="ring ring1"
+              cx="160"
+              cy="160"
+              r="148"
+              stroke-dasharray="6 4"
+            />
+            <circle
+              class="ring ring2"
+              cx="160"
+              cy="160"
+              r="135"
+              stroke-dasharray="20 8 4 8"
+            />
+            <circle
+              class="ring ring3"
+              cx="160"
+              cy="160"
+              r="122"
+              stroke-dasharray="2 6"
+            />
+            <circle class="ring ring4" cx="160" cy="160" r="108" />
+
+            <!-- Face base -->
+            <circle
+              cx="160"
+              cy="160"
+              r="95"
+              fill="url(#faceGrad)"
+              stroke="rgba(0,255,204,0.3)"
+              stroke-width="1"
+            />
+
+            <!-- Face grid lines -->
+            <line
+              x1="160"
+              y1="75"
+              x2="160"
+              y2="245"
+              stroke="rgba(0,255,204,0.08)"
+              stroke-width="0.5"
+            />
+            <line
+              x1="75"
+              y1="160"
+              x2="245"
+              y2="160"
+              stroke="rgba(0,255,204,0.08)"
+              stroke-width="0.5"
+            />
+            <ellipse
+              cx="160"
+              cy="160"
+              rx="95"
+              ry="40"
+              fill="none"
+              stroke="rgba(0,255,204,0.06)"
+              stroke-width="0.5"
+            />
+            <ellipse
+              cx="160"
+              cy="160"
+              rx="95"
+              ry="70"
+              fill="none"
+              stroke="rgba(0,255,204,0.04)"
+              stroke-width="0.5"
+            />
+
+            <!-- Eyes -->
+            <g filter="url(#glow)">
+              <!-- Left eye -->
+              <ellipse
+                id="eye-l"
+                cx="132"
+                cy="148"
+                rx="14"
+                ry="10"
+                fill="rgba(0,170,255,0.15)"
+                stroke="#00aaff"
+                stroke-width="1.5"
+              />
+              <ellipse
+                id="pupil-l"
+                cx="132"
+                cy="148"
+                rx="7"
+                ry="7"
+                fill="#00ffcc"
+                opacity="0.9"
+              />
+              <ellipse
+                cx="132"
+                cy="148"
+                rx="3"
+                ry="3"
+                fill="white"
+                opacity="0.6"
+              />
+              <!-- Right eye -->
+              <ellipse
+                id="eye-r"
+                cx="188"
+                cy="148"
+                rx="14"
+                ry="10"
+                fill="rgba(0,170,255,0.15)"
+                stroke="#00aaff"
+                stroke-width="1.5"
+              />
+              <ellipse
+                id="pupil-r"
+                cx="188"
+                cy="148"
+                rx="7"
+                ry="7"
+                fill="#00ffcc"
+                opacity="0.9"
+              />
+              <ellipse
+                cx="188"
+                cy="148"
+                rx="3"
+                ry="3"
+                fill="white"
+                opacity="0.6"
+              />
+            </g>
+
+            <!-- Nose bridge -->
+            <path
+              d="M155 158 Q160 170 165 158"
+              fill="none"
+              stroke="rgba(0,255,204,0.3)"
+              stroke-width="1"
+            />
+
+            <!-- Mouth -->
+            <g id="mouth-g" filter="url(#glow)">
+              <path
+                id="mouth"
+                d="M140 178 Q160 188 180 178"
+                fill="none"
+                stroke="#00ffcc"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+            </g>
+
+            <!-- Scan line across face -->
+            <line
+              id="scan-line"
+              x1="75"
+              y1="120"
+              x2="245"
+              y2="120"
+              stroke="rgba(0,255,204,0.4)"
+              stroke-width="0.5"
+            >
+              <animate
+                attributeName="y1"
+                values="75;245;75"
+                dur="3s"
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="y2"
+                values="75;245;75"
+                dur="3s"
+                repeatCount="indefinite"
+              />
+              <animate
+                attributeName="opacity"
+                values="0;0.6;0"
+                dur="3s"
+                repeatCount="indefinite"
+              />
+            </line>
+
+            <!-- Corner brackets -->
+            <g stroke="rgba(0,255,204,0.5)" stroke-width="1.5" fill="none">
+              <path d="M75 90 L75 75 L90 75" />
+              <path d="M245 90 L245 75 L230 75" />
+              <path d="M75 230 L75 245 L90 245" />
+              <path d="M245 230 L245 245 L230 245" />
+            </g>
+
+            <!-- Data readouts -->
+            <text
+              x="75"
+              y="70"
+              fill="rgba(0,255,204,0.4)"
+              font-family="Share Tech Mono"
+              font-size="8"
+            >
+              SYS:ACTIVE
+            </text>
+            <text
+              x="195"
+              y="70"
+              fill="rgba(0,255,204,0.4)"
+              font-family="Share Tech Mono"
+              font-size="8"
+            >
+              v2.0.1
+            </text>
+            <text
+              x="75"
+              y="258"
+              fill="rgba(0,255,204,0.3)"
+              font-family="Share Tech Mono"
+              font-size="7"
+              id="face-time"
+            >
+              --:--:--
+            </text>
+            <text
+              x="195"
+              y="258"
+              fill="rgba(0,255,204,0.3)"
+              font-family="Share Tech Mono"
+              font-size="7"
+              id="face-date"
+            >
+              ----
+            </text>
+          </svg>
+          <div id="face-glow"></div>
+        </div>
+
+        <div id="state-label">● STANDBY</div>
+
+        <div id="voice-viz">
+          <div class="vbar"></div>
+          <div class="vbar"></div>
+          <div class="vbar"></div>
+          <div class="vbar"></div>
+          <div class="vbar"></div>
+          <div class="vbar"></div>
+          <div class="vbar"></div>
+          <div class="vbar"></div>
+        </div>
+
+        <div id="metrics">
+          <div class="metric">
+            <span class="metric-val" id="m-msgs">0</span>MSGS
+          </div>
+          <div class="metric">
+            <span class="metric-val" id="m-time">0s</span>SESSION
+          </div>
+          <div class="metric">
+            <span class="metric-val" id="m-cmds">0</span>CMDS
+          </div>
+        </div>
+
+        <!-- Timer -->
+        <div id="timer-wrap">
+          <svg id="timer-svg" viewBox="0 0 60 60">
+            <circle
+              cx="30"
+              cy="30"
+              r="26"
+              fill="none"
+              stroke="rgba(255,204,0,0.2)"
+              stroke-width="3"
+            />
+            <circle
+              id="timer-ring"
+              cx="30"
+              cy="30"
+              r="26"
+              fill="none"
+              stroke="#ffcc00"
+              stroke-width="3"
+              stroke-dasharray="163"
+              stroke-dashoffset="0"
+              stroke-linecap="round"
+              transform="rotate(-90 30 30)"
+            />
+          </svg>
+          <div id="timer-text">25:00</div>
+        </div>
+
+        <!-- Weather -->
+        <div id="weather-card">
+          <div id="weather-text">-- °C</div>
+        </div>
+      </div>
+
+      <!-- CHAT PANEL -->
+      <div id="chat-panel">
+        <div id="chat-box">
+          <div id="typing"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <!-- INPUT PANEL -->
+      <div id="input-panel">
+        <div id="input-row">
+          <input
+            type="text"
+            id="user-input"
+            placeholder="Type command or speak... (Enter to send)"
+            autocomplete="off"
+          />
+          <button class="ibtn primary" onclick="sendText()">SEND ▶</button>
+          <button class="ibtn" id="mic-btn" onclick="toggleMic()">
+            🎤 MIC
+          </button>
+          <button class="ibtn" id="auto-btn" onclick="toggleAuto()">
+            🔁 AUTO
+          </button>
+          <button class="ibtn" id="vol-up" onclick="sysCmd('volume_up')">
+            🔊+
+          </button>
+          <button class="ibtn" id="vol-dn" onclick="sysCmd('volume_down')">
+            🔉-
+          </button>
+          <button class="ibtn" onclick="sysCmd('mute')">🔇</button>
+          <button class="ibtn" onclick="clearChat()">🗑</button>
+        </div>
+        <div id="quick-row">
+          <button class="qbtn" onclick="quickSend('time kya hai')">
+            🕐 TIME
+          </button>
+          <button class="qbtn" onclick="quickSend('aaj ki date')">
+            📅 DATE
+          </button>
+          <button class="qbtn" onclick="quickSend('notepad kholo')">
+            📝 NOTEPAD
+          </button>
+          <button class="qbtn" onclick="quickSend('calculator kholo')">
+            🔢 CALC
+          </button>
+          <button class="qbtn" onclick="quickSend('screenshot lo')">
+            📸 SNAP
+          </button>
+          <button class="qbtn" onclick="quickSend('desktop files dikhao')">
+            📁 FILES
+          </button>
+          <button class="qbtn" onclick="quickSend('youtube kholo')">
+            ▶ YT
+          </button>
+          <button class="qbtn" onclick="quickSend('google kholo')">
+            🔍 GOOGLE
+          </button>
+          <button class="qbtn" onclick="quickSend('aaj ka news kya hai')">
+            📰 NEWS
+          </button>
+          <button class="qbtn" onclick="quickSend('pomodoro timer shuru karo')">
+            ⏱ FOCUS
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- OFFLINE BADGE -->
+    <div id="offline-badge">✈ OFFLINE MODE</div>
+
+    <!-- NOTES PANEL -->
+    <div id="notes-panel">
+      <div class="s-title">📋 NOTES</div>
+      <div id="notes-list"></div>
+    </div>
+
+    <!-- SETTINGS PANEL -->
+    <div id="settings-panel">
+      <div class="s-title">⚙ SETTINGS</div>
+
+      <div class="s-group">
+        <span class="s-label">GROQ API KEY</span>
+        <input
+          type="password"
+          class="s-input"
+          id="s-groq-key"
+          placeholder="gsk_..."
+          onchange="saveSettings()"
+        />
+      </div>
+
+      <div class="s-group">
+        <span class="s-label">BACKEND URL (for system control)</span>
+        <input
+          type="text"
+          class="s-input"
+          id="s-backend"
+          value="http://localhost:5000"
+          onchange="saveSettings()"
+        />
+      </div>
+
+      <div class="s-group">
+        <span class="s-label"
+          >VOICE SPEED: <span id="s-rate-val">1.0</span></span
+        >
+        <input
+          type="range"
+          class="s-range"
+          id="s-rate"
+          min="0.5"
+          max="2"
+          step="0.1"
+          value="1"
+          oninput="
+            document.getElementById('s-rate-val').textContent = this.value;
+            saveSettings();
+          "
+        />
+      </div>
+
+      <div class="s-group">
+        <span class="s-label"
+          >VOICE PITCH: <span id="s-pitch-val">1.0</span></span
+        >
+        <input
+          type="range"
+          class="s-range"
+          id="s-pitch"
+          min="0.5"
+          max="2"
+          step="0.1"
+          value="1"
+          oninput="
+            document.getElementById('s-pitch-val').textContent = this.value;
+            saveSettings();
+          "
+        />
+      </div>
+
+      <div class="s-group">
+        <span class="s-label">VOICE</span>
+        <select
+          class="s-select"
+          id="s-voice"
+          onchange="saveSettings()"
+        ></select>
+      </div>
+
+      <div class="s-toggle" onclick="toggleSetting('speak-urls')">
+        <span>Speak URLs</span>
+        <div class="toggle-switch" id="ts-speak-urls"></div>
+      </div>
+      <div class="s-toggle" onclick="toggleSetting('auto-search')">
+        <span>Auto Web Search</span>
+        <div class="toggle-switch on" id="ts-auto-search"></div>
+      </div>
+      <div class="s-toggle" onclick="toggleSetting('hindi-voice')">
+        <span>Hindi Voice (if available)</span>
+        <div class="toggle-switch on" id="ts-hindi-voice"></div>
+      </div>
+
+      <div class="s-group" style="margin-top: 20px">
+        <button
+          class="hbtn"
+          style="width: 100%; margin-bottom: 8px"
+          onclick="clearChat()"
+        >
+          🗑 CLEAR CHAT
+        </button>
+        <button class="hbtn" style="width: 100%" onclick="clearNotes()">
+          🗑 CLEAR NOTES
+        </button>
+      </div>
+
+      <button
+        class="hbtn"
+        style="position: absolute; top: 16px; right: 16px"
+        onclick="closeSettings()"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast"></div>
+
+    <script>
+      // ════════════════════════════════════════════
+      //  CONFIG
+      // ════════════════════════════════════════════
+      let cfg = {
+        groqKey: "",
+        backendUrl: "http://localhost:5000",
+        voiceRate: 1.0,
+        voicePitch: 1.0,
+        voiceIndex: -1,
+        speakUrls: false,
+        autoSearch: true,
+        hindiVoice: true,
+      };
+
+      let state = {
+        isOffline: false,
+        isListening: false,
+        isAutoMode: false,
+        isSpeaking: false,
+        msgCount: 0,
+        cmdCount: 0,
+        sessionStart: Date.now(),
+        timerInterval: null,
+        timerSeconds: 0,
+        notes: [],
+      };
+
+      // ════════════════════════════════════════════
+      //  LOAD / SAVE SETTINGS
+      // ════════════════════════════════════════════
+      function loadSettings() {
+        const s = JSON.parse(localStorage.getItem("nova-cfg") || "{}");
+        Object.assign(cfg, s);
+        document.getElementById("s-groq-key").value = cfg.groqKey || "";
+        document.getElementById("s-backend").value = cfg.backendUrl;
+        document.getElementById("s-rate").value = cfg.voiceRate;
+        document.getElementById("s-rate-val").textContent = cfg.voiceRate;
+        document.getElementById("s-pitch").value = cfg.voicePitch;
+        document.getElementById("s-pitch-val").textContent = cfg.voicePitch;
+        document.getElementById("ts-speak-urls").className =
+          "toggle-switch" + (cfg.speakUrls ? " on" : "");
+        document.getElementById("ts-auto-search").className =
+          "toggle-switch" + (cfg.autoSearch !== false ? " on" : "");
+        document.getElementById("ts-hindi-voice").className =
+          "toggle-switch" + (cfg.hindiVoice !== false ? " on" : "");
+        state.notes = JSON.parse(localStorage.getItem("nova-notes") || "[]");
+        renderNotes();
+      }
+
+      function saveSettings() {
+        cfg.groqKey = document.getElementById("s-groq-key").value.trim();
+        cfg.backendUrl = document.getElementById("s-backend").value.trim();
+        cfg.voiceRate = parseFloat(document.getElementById("s-rate").value);
+        cfg.voicePitch = parseFloat(document.getElementById("s-pitch").value);
+        cfg.voiceIndex = parseInt(
+          document.getElementById("s-voice").value || "-1",
+        );
+        localStorage.setItem("nova-cfg", JSON.stringify(cfg));
+      }
+
+      function toggleSetting(key) {
+        const map = {
+          "speak-urls": "speakUrls",
+          "auto-search": "autoSearch",
+          "hindi-voice": "hindiVoice",
+        };
+        const k = map[key];
+        cfg[k] = !cfg[k];
+        document.getElementById("ts-" + key).className =
+          "toggle-switch" + (cfg[k] ? " on" : "");
+        saveSettings();
+      }
+
+      // ════════════════════════════════════════════
+      //  PARTICLES
+      // ════════════════════════════════════════════
+      (function initParticles() {
+        const c = document.getElementById("particles");
+        const ctx = c.getContext("2d");
+        let W,
+          H,
+          pts = [];
+        function resize() {
+          W = c.width = window.innerWidth;
+          H = c.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener("resize", resize);
+        for (let i = 0; i < 120; i++)
+          pts.push({
+            x: Math.random() * 9999,
+            y: Math.random() * 9999,
+            vx: (Math.random() - 0.5) * 0.2,
+            vy: (Math.random() - 0.5) * 0.2,
+            r: Math.random() * 1.5 + 0.3,
+            a: Math.random(),
+          });
+        function draw() {
+          ctx.clearRect(0, 0, W, H);
+          pts.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            if (p.x < 0) p.x = W;
+            if (p.x > W) p.x = 0;
+            if (p.y < 0) p.y = H;
+            if (p.y > H) p.y = 0;
+            ctx.beginPath();
+            ctx.arc(p.x % W, p.y % H, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(0,255,204,${p.a * 0.4})`;
+            ctx.fill();
+          });
+          requestAnimationFrame(draw);
+        }
+        draw();
+      })();
+
+      // ════════════════════════════════════════════
+      //  FACE ANIMATIONS
+      // ════════════════════════════════════════════
+      let eyeDir = 0;
+      function animateEyes() {
+        eyeDir += 0.02;
+        const ox = Math.sin(eyeDir) * 3;
+        const oy = Math.cos(eyeDir * 0.7) * 2;
+        document.getElementById("pupil-l").setAttribute("cx", 132 + ox);
+        document.getElementById("pupil-l").setAttribute("cy", 148 + oy);
+        document.getElementById("pupil-r").setAttribute("cx", 188 + ox);
+        document.getElementById("pupil-r").setAttribute("cy", 148 + oy);
+        requestAnimationFrame(animateEyes);
+      }
+      animateEyes();
+
+      // Blink
+      setInterval(
+        () => {
+          const el = document.getElementById("eye-l");
+          const er = document.getElementById("eye-r");
+          if (!el) return;
+          el.setAttribute("ry", "1");
+          er.setAttribute("ry", "1");
+          setTimeout(() => {
+            el.setAttribute("ry", "10");
+            er.setAttribute("ry", "10");
+          }, 120);
+        },
+        4000 + Math.random() * 3000,
+      );
+
+      // Mouth speaking animation
+      let mouthAnim = null;
+      function startMouthAnim() {
+        let t = 0;
+        mouthAnim = setInterval(() => {
+          t += 0.3;
+          const open = 5 + Math.sin(t) * 5;
+          document
+            .getElementById("mouth")
+            .setAttribute("d", `M140 178 Q160 ${188 + open} 180 178`);
+        }, 80);
+      }
+      function stopMouthAnim() {
+        if (mouthAnim) {
+          clearInterval(mouthAnim);
+          mouthAnim = null;
+        }
+        document
+          .getElementById("mouth")
+          .setAttribute("d", "M140 178 Q160 188 180 178");
+      }
+
+      // Clock
+      function updateClock() {
+        const now = new Date();
+        const t = now.toTimeString().slice(0, 8);
+        const d = now.toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+        });
+        const el = document.getElementById("face-time");
+        const ed = document.getElementById("face-date");
+        if (el) el.textContent = t;
+        if (ed) ed.textContent = d;
+      }
+      setInterval(updateClock, 1000);
+      updateClock();
+
+      // Session timer
+      setInterval(() => {
+        const s = Math.floor((Date.now() - state.sessionStart) / 1000);
+        const el = document.getElementById("m-time");
+        if (el) el.textContent = s < 60 ? s + "s" : Math.floor(s / 60) + "m";
+      }, 5000);
+
+      // ════════════════════════════════════════════
+      //  SET FACE STATE
+      // ════════════════════════════════════════════
+      function setFaceState(s) {
+        const fw = document.getElementById("face-wrap");
+        const lbl = document.getElementById("state-label");
+        fw.className = "state-" + s;
+        const labels = {
+          idle: "● STANDBY",
+          listening: "◉ LISTENING",
+          thinking: "◈ PROCESSING",
+          speaking: "◆ SPEAKING",
+        };
+        lbl.textContent = labels[s] || "● STANDBY";
+        if (s === "speaking") startMouthAnim();
+        else stopMouthAnim();
+      }
+
+      // ════════════════════════════════════════════
+      //  CHAT
+      // ════════════════════════════════════════════
+      function addMsg(text, role) {
+        const box = document.getElementById("chat-box");
+        const typing = document.getElementById("typing");
+        const now = new Date().toLocaleTimeString("en-IN", {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        const div = document.createElement("div");
+        div.className = "msg msg-" + role;
+
+        const labels = { user: "YOU", nova: "NOVA", system: "SYS" };
+        const bubbleClass =
+          role === "system" ? "bubble bubble-system" : `bubble bubble-${role}`;
+
+        div.innerHTML = `
+    <div class="msg-label">${labels[role] || role}</div>
+    <div class="${bubbleClass}">${escapeHtml(text)}</div>
+    <div class="msg-time">${now}</div>
+  `;
+        box.insertBefore(div, typing);
+        box.scrollTop = box.scrollHeight;
+
+        if (role !== "system") {
+          state.msgCount++;
+          document.getElementById("m-msgs").textContent = state.msgCount;
+        }
+      }
+
+      function escapeHtml(t) {
+        return t
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/\n/g, "<br>");
+      }
+
+      function showTyping(v) {
+        document.getElementById("typing").style.display = v ? "block" : "none";
+      }
+
+      function clearChat() {
+        const box = document.getElementById("chat-box");
+        const typing = document.getElementById("typing");
+        box.innerHTML = "";
+        box.appendChild(typing);
+        conversationHistory = [{ role: "system", content: SYSTEM_PROMPT }];
+        addMsg("Chat cleared. NOVA ready!", "system");
+      }
+
+      // ════════════════════════════════════════════
+      //  GROQ AI
+      // ════════════════════════════════════════════
+      const SYSTEM_PROMPT = `You are NOVA, an advanced AI assistant running on the user's Windows PC.
+You are helpful, concise, and smart.
+Always reply in the SAME language the user uses (Hindi or English).
+For PC commands, reply ONLY with JSON: {"action":"open_app","value":"notepad"}
+Actions: open_app, open_website, search_web, get_time, get_date, take_screenshot, increase_volume, decrease_volume, mute_volume, list_files, shutdown, restart, lock, sleep, set_timer, save_note, show_notes, calculate
+For everything else, reply in plain text. Keep replies short and clear.`;
+
+      let conversationHistory = [{ role: "system", content: SYSTEM_PROMPT }];
+
+      async function askGroq(userInput) {
+        const key =
+          cfg.groqKey || document.getElementById("s-groq-key").value.trim();
+        if (!key) return "❌ Groq API key missing! Settings mein daalo.";
+        conversationHistory.push({ role: "user", content: userInput });
+        try {
+          const res = await fetch(
+            "https://api.groq.com/openai/v1/chat/completions",
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: "Bearer " + key,
+              },
+              body: JSON.stringify({
+                model: "llama-3.3-70b-versatile",
+                messages: conversationHistory,
+                max_tokens: 512,
+                temperature: 0.7,
+              }),
+            },
+          );
+          if (!res.ok) {
+            const err = await res.json();
+            if (res.status === 401) return "❌ API Key galat hai!";
+            if (res.status === 429)
+              return "❌ Rate limit. Thodi der baad try karo.";
+            return "❌ Error: " + (err.error?.message || res.status);
+          }
+          const data = await res.json();
+          const reply = data.choices[0].message.content.trim();
+          conversationHistory.push({ role: "assistant", content: reply });
+          return reply;
+        } catch (e) {
+          return "❌ Network error: " + e.message;
+        }
+      }
+
+      // ════════════════════════════════════════════
+      //  WEB SEARCH
+      // ════════════════════════════════════════════
+      const SEARCH_TRIGGERS = [
+        "news",
+        "latest",
+        "current",
+        "aaj",
+        "abhi",
+        "kya ho raha",
+        "weather",
+        "score",
+        "price",
+        "who is",
+        "what is",
+        "kaun hai",
+        "kya hai",
+        "batao",
+        "tell me about",
+        "kal",
+        "today",
+        "tomorrow",
+      ];
+
+      async function webSearch(query) {
+        try {
+          const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+          const res = await fetch(url);
+          const data = await res.json();
+          if (data.AbstractText) return data.AbstractText;
+          if (data.Answer) return data.Answer;
+          if (data.RelatedTopics && data.RelatedTopics[0])
+            return data.RelatedTopics[0].Text || "";
+          return "";
+        } catch (e) {
+          return "";
+        }
+      }
+
+      function needsSearch(text) {
+        if (!cfg.autoSearch) return false;
+        const t = text.toLowerCase();
+        return SEARCH_TRIGGERS.some((k) => t.includes(k));
+      }
+
+      // ════════════════════════════════════════════
+      //  COMMAND DETECTION
+      // ════════════════════════════════════════════
+      function detectLocalCommand(text) {
+        const t = text.toLowerCase();
+        // Time
+        if (/time|waqt|baj/.test(t)) return { action: "get_time" };
+        // Date
+        if (/date|tarikh|din/.test(t)) return { action: "get_date" };
+        // Volume
+        if (/volume up|zyada|louder|volume badhao/.test(t))
+          return { action: "increase_volume" };
+        if (/volume down|kam karo|quieter|volume ghata/.test(t))
+          return { action: "decrease_volume" };
+        if (/mute|chup|silence/.test(t)) return { action: "mute_volume" };
+        // Apps
+        const apps = [
+          "notepad",
+          "calculator",
+          "calc",
+          "paint",
+          "chrome",
+          "firefox",
+          "edge",
+          "explorer",
+          "cmd",
+          "terminal",
+          "spotify",
+          "vlc",
+          "whatsapp",
+          "telegram",
+          "settings",
+          "task manager",
+          "vs code",
+          "vscode",
+          "word",
+          "excel",
+          "powerpoint",
+        ];
+        for (const app of apps) {
+          if (
+            t.includes(app) ||
+            (t.includes("kholo") && t.includes(app.split(" ")[0]))
+          ) {
+            return { action: "open_app", value: app };
+          }
+        }
+        if (/notepad|notes/.test(t) && /kholo|open/.test(t))
+          return { action: "open_app", value: "notepad" };
+        // Screenshot
+        if (/screenshot|snap/.test(t)) return { action: "take_screenshot" };
+        // Files
+        if (/files|folder|desktop/.test(t)) return { action: "list_files" };
+        // System
+        if (/shutdown|band karo|off karo/.test(t))
+          return { action: "shutdown" };
+        if (/restart|reboot/.test(t)) return { action: "restart" };
+        if (/lock|band/.test(t) && /screen|pc/.test(t))
+          return { action: "lock" };
+        if (/sleep|so jao/.test(t)) return { action: "sleep" };
+        // Online/Offline
+        if (/offline ho jao|go offline/.test(t)) {
+          toggleOffline(true);
+          return null;
+        }
+        if (/online ho jao|go online/.test(t)) {
+          toggleOffline(false);
+          return null;
+        }
+        // Timer
+        const timerMatch = t.match(/(\d+)\s*(minute|min|second|sec)/);
+        if (timerMatch)
+          return {
+            action: "set_timer",
+            value: timerMatch[1] + " " + timerMatch[2],
+          };
+        // Calculator
+        const calcMatch = text.match(/[\d\+\-\*\/\.\(\)%]+/);
+        if (/calculate|kitna|calculate karo|=/.test(t) && calcMatch) {
+          return { action: "calculate", value: calcMatch[0] };
+        }
+        // Notes
+        if (/note karo|save note|note down/.test(t)) {
+          const noteText = text
+            .replace(/note karo|save note|note down/i, "")
+            .trim();
+          return { action: "save_note", value: noteText };
+        }
+        if (/notes dikhao|show notes|meri notes/.test(t))
+          return { action: "show_notes" };
+        // Google/YouTube/Website
+        if (/google kholo|open google/.test(t))
+          return { action: "open_website", value: "https://google.com" };
+        if (/youtube kholo|open youtube/.test(t))
+          return { action: "open_website", value: "https://youtube.com" };
+        if (/search|dhundo/.test(t)) {
+          const q = t.replace(/search|dhundo|google par/g, "").trim();
+          if (q) return { action: "search_web", value: q };
+        }
+        return null;
+      }
+
+      async function handleAction(cmd) {
+        if (!cmd) return null;
+        const { action, value } = cmd;
+        state.cmdCount++;
+        document.getElementById("m-cmds").textContent = state.cmdCount;
+
+        switch (action) {
+          case "get_time":
+            return (
+              "🕐 " +
+              new Date().toLocaleTimeString("en-IN", {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
+              })
+            );
+          case "get_date":
+            return (
+              "📅 " +
+              new Date().toLocaleDateString("en-IN", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })
+            );
+          case "calculate":
+            try {
+              const result = eval(value.replace(/%/g, "/100*"));
+              return `🔢 ${value} = ${result}`;
+            } catch {
+              return "❌ Calculation error";
+            }
+          case "save_note":
+            if (value) {
+              state.notes.push({
+                text: value,
+                time: new Date().toLocaleString(),
+              });
+              localStorage.setItem("nova-notes", JSON.stringify(state.notes));
+              renderNotes();
+              return `📋 Note save ho gaya: "${value}"`;
+            }
+            return "❌ Note text nahi mila";
+          case "show_notes":
+            if (state.notes.length === 0) return "📋 Koi notes nahi hain.";
+            return (
+              "📋 Notes:\n" +
+              state.notes.map((n, i) => `${i + 1}. ${n.text}`).join("\n")
+            );
+          case "set_timer":
+            startTimer(value);
+            return `⏱ Timer set: ${value}`;
+          default:
+            return await backendCmd(action, value);
+        }
+      }
+
+      // ════════════════════════════════════════════
+      //  BACKEND CALL
+      // ════════════════════════════════════════════
+      async function backendCmd(action, value) {
+        const url = cfg.backendUrl + "/api/" + action;
+        try {
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ value }),
+            signal: AbortSignal.timeout(5000),
+          });
+          const data = await res.json();
+          return data.message || data.result || "✅ Done";
+        } catch (e) {
+          // Backend not running — show what would happen
+          const fallback = {
+            open_app: `✅ Would open: ${value} (start backend for real control)`,
+            open_website: (() => {
+              window.open(value || "https://google.com", "_blank");
+              return `✅ Opening ${value}`;
+            })(),
+            search_web: (() => {
+              window.open(
+                "https://google.com/search?q=" + encodeURIComponent(value),
+                "_blank",
+              );
+              return `✅ Searching: ${value}`;
+            })(),
+            take_screenshot: `📸 Screenshot (backend needed)`,
+            list_files: `📁 File list (backend needed)`,
+            shutdown: `⏻ Shutdown (backend needed for real control)`,
+            restart: `↺ Restart (backend needed)`,
+            lock: `🔒 Lock (backend needed)`,
+            sleep: `💤 Sleep (backend needed)`,
+            increase_volume: `🔊 Volume up (backend needed)`,
+            decrease_volume: `🔉 Volume down (backend needed)`,
+            mute_volume: `🔇 Muted (backend needed)`,
+          };
+          return fallback[action] || `✅ Command: ${action} ${value || ""}`;
+        }
+      }
+
+      // ════════════════════════════════════════════
+      //  MAIN PROCESS
+      // ════════════════════════════════════════════
+      async function processInput(userText) {
+        if (!userText.trim()) return;
+        addMsg(userText, "user");
+        setFaceState("thinking");
+        showTyping(true);
+
+        let response = "";
+
+        try {
+          // 1. Check local commands first
+          const localCmd = detectLocalCommand(userText);
+          if (localCmd) {
+            response = await handleAction(localCmd);
+          }
+          // 2. If offline mode
+          else if (state.isOffline) {
+            response = offlineResponse(userText);
+          }
+          // 3. Web search if needed
+          else if (needsSearch(userText)) {
+            const searchResult = await webSearch(userText);
+            if (searchResult) {
+              const prompt = `User asked: "${userText}"\nWeb search result: "${searchResult}"\nGive a short, helpful answer based on this.`;
+              response = await askGroq(prompt);
+            } else {
+              response = await askGroq(userText);
+            }
+          }
+          // 4. Check if Groq returns a JSON command
+          else {
+            const raw = await askGroq(userText);
+            if (raw.trim().startsWith("{")) {
+              try {
+                const cmd = JSON.parse(raw.trim());
+                response = (await handleAction(cmd)) || raw;
+              } catch {
+                response = raw;
+              }
+            } else {
+              response = raw;
+            }
+          }
+        } catch (e) {
+          response = "❌ Error: " + e.message;
+        }
+
+        showTyping(false);
+        if (!response) response = "...";
+        addMsg(response, "nova");
+        setFaceState("speaking");
+        speakText(response);
+      }
+
+      function offlineResponse(text) {
+        const t = text.toLowerCase();
+        if (/time|waqt/.test(t)) return "🕐 " + new Date().toLocaleTimeString();
+        if (/date|din/.test(t))
+          return "📅 " + new Date().toLocaleDateString("en-IN");
+        if (/naam|name|kaun/.test(t))
+          return "Main NOVA hoon — aapka AI assistant!";
+        if (/kaise|how are/.test(t))
+          return "Main bilkul theek hoon! Aap kaise hain?";
+        return '✈️ Offline mode mein hoon. Basic commands kaam karenge. Online hone ke liye "online ho jao" bolein.';
+      }
+
+      // ════════════════════════════════════════════
+      //  TTS (Web Speech API)
+      // ════════════════════════════════════════════
+      function cleanForSpeech(text) {
+        let t = text;
+        // Remove URLs
+        if (!cfg.speakUrls) t = t.replace(/https?:\/\/[^\s]+/g, "");
+        // Remove emojis
+        t = t.replace(/[\u{1F000}-\u{1FFFF}]/gu, "");
+        t = t.replace(/[\u2600-\u27FF]/g, "");
+        // Remove markdown
+        t = t.replace(/[*#_`~]/g, "");
+        // Remove special chars except punctuation
+        t = t.replace(/[^\u0000-\u007F\u0900-\u097F\s.,!?]/g, "");
+        // Collapse spaces
+        t = t.replace(/\s+/g, " ").trim();
+        return t;
+      }
+
+      function isHindi(text) {
+        const h = (text.match(/[\u0900-\u097F]/g) || []).length;
+        return h / text.length > 0.2;
+      }
+
+      function speakText(text) {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const clean = cleanForSpeech(text);
+        if (!clean) {
+          setFaceState("idle");
+          return;
+        }
+
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.rate = cfg.voiceRate;
+        utter.pitch = cfg.voicePitch;
+        utter.volume = 1;
+
+        const voices = window.speechSynthesis.getVoices();
+        const hindi = isHindi(clean);
+
+        if (hindi && cfg.hindiVoice) {
+          const hv = voices.find((v) => v.lang.startsWith("hi"));
+          if (hv) utter.voice = hv;
+          else utter.lang = "en-IN";
+        } else {
+          if (cfg.voiceIndex >= 0 && voices[cfg.voiceIndex]) {
+            utter.voice = voices[cfg.voiceIndex];
+          } else {
+            const ev = voices.find(
+              (v) =>
+                v.lang.startsWith("en") &&
+                /female|zira|hazel|samantha/i.test(v.name),
+            );
+            if (ev) utter.voice = ev;
+            else utter.lang = "en-US";
+          }
+        }
+
+        utter.onend = () => {
+          state.isSpeaking = false;
+          setFaceState("idle");
+          if (state.isAutoMode) {
+            setTimeout(() => startListening(), 800);
+          }
+        };
+        utter.onerror = () => {
+          state.isSpeaking = false;
+          setFaceState("idle");
+        };
+
+        state.isSpeaking = true;
+        window.speechSynthesis.speak(utter);
+      }
+
+      // Populate voice list
+      function loadVoices() {
+        const voices = window.speechSynthesis.getVoices();
+        const sel = document.getElementById("s-voice");
+        sel.innerHTML = '<option value="-1">Auto</option>';
+        voices.forEach((v, i) => {
+          const opt = document.createElement("option");
+          opt.value = i;
+          opt.textContent = `${v.name} (${v.lang})`;
+          if (i === cfg.voiceIndex) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+      setTimeout(loadVoices, 500);
+
+      // ════════════════════════════════════════════
+      //  VOICE INPUT (Web Speech API)
+      // ════════════════════════════════════════════
+      let recognition = null;
+
+      function initRecognition() {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          showToast("❌ Browser voice not supported. Use Chrome.");
+          return null;
+        }
+        const r = new SR();
+        r.lang = "hi-IN";
+        r.continuous = false;
+        r.interimResults = true;
+
+        r.onstart = () => {
+          state.isListening = true;
+          setFaceState("listening");
+          document.getElementById("mic-btn").className = "ibtn mic-active";
+          document.getElementById("mic-btn").textContent = "⏹ STOP";
+        };
+
+        r.onresult = (e) => {
+          const last = e.results[e.results.length - 1];
+          const t = last[0].transcript;
+          document.getElementById("user-input").value = t;
+          if (last.isFinal) {
+            document.getElementById("user-input").value = "";
+            processInput(t);
+          }
+        };
+
+        r.onend = () => {
+          state.isListening = false;
+          if (!state.isSpeaking) setFaceState("idle");
+          document.getElementById("mic-btn").className = "ibtn";
+          document.getElementById("mic-btn").textContent = "🎤 MIC";
+        };
+
+        r.onerror = (e) => {
+          state.isListening = false;
+          setFaceState("idle");
+          document.getElementById("mic-btn").className = "ibtn";
+          document.getElementById("mic-btn").textContent = "🎤 MIC";
+          if (e.error !== "no-speech") showToast("❌ Mic error: " + e.error);
+          if (state.isAutoMode) setTimeout(startListening, 1500);
+        };
+
+        return r;
+      }
+
+      function startListening() {
+        if (state.isListening || state.isSpeaking) return;
+        recognition = initRecognition();
+        if (recognition) {
+          try {
+            recognition.start();
+          } catch (e) {}
+        }
+      }
+
+      function stopListening() {
+        if (recognition) {
+          try {
+            recognition.stop();
+          } catch (e) {}
+        }
+        state.isListening = false;
+      }
+
+      function toggleMic() {
+        if (state.isListening) stopListening();
+        else startListening();
+      }
+
+      function toggleAuto() {
+        state.isAutoMode = !state.isAutoMode;
+        const btn = document.getElementById("auto-btn");
+        if (state.isAutoMode) {
+          btn.className = "ibtn auto-active";
+          btn.textContent = "🔁 AUTO ON";
+          showToast("🔁 Auto mode ON — Bol ke baat karo!");
+          startListening();
+        } else {
+          btn.className = "ibtn";
+          btn.textContent = "🔁 AUTO";
+          stopListening();
+          showToast("🔁 Auto mode OFF");
+        }
+      }
+
+      // ════════════════════════════════════════════
+      //  SYSTEM COMMANDS (direct buttons)
+      // ════════════════════════════════════════════
+      async function sysCmd(action) {
+        const msgs = {
+          shutdown: "⏻ Shutting down in 10 seconds...",
+          restart: "↺ Restarting in 10 seconds...",
+          lock: "🔒 Locking screen...",
+          volume_up: "🔊 Volume up!",
+          volume_down: "🔉 Volume down!",
+          mute: "🔇 Muted!",
+        };
+        const msg = await backendCmd(action, "");
+        addMsg(msg || msgs[action] || "✅ Done", "system");
+        speakText(msgs[action] || "Done");
+      }
+
+      // ════════════════════════════════════════════
+      //  ONLINE / OFFLINE
+      // ════════════════════════════════════════════
+      function toggleOffline(force) {
+        if (force === true) state.isOffline = true;
+        else if (force === false) state.isOffline = false;
+        else state.isOffline = !state.isOffline;
+
+        const btn = document.getElementById("offline-btn");
+        const badge = document.getElementById("offline-badge");
+        const modeBadge = document.getElementById("mode-badge");
+
+        if (state.isOffline) {
+          btn.textContent = "✈️ OFFLINE";
+          btn.classList.add("active");
+          badge.style.display = "block";
+          modeBadge.textContent = "OFFLINE";
+          modeBadge.style.borderColor = "var(--red)";
+          modeBadge.style.color = "var(--red)";
+          addMsg(
+            "✈️ Offline mode activated. Only basic commands work.",
+            "system",
+          );
+          speakText("Offline mode activated");
+        } else {
+          btn.textContent = "🌐 ONLINE";
+          btn.classList.remove("active");
+          badge.style.display = "none";
+          modeBadge.textContent = "ONLINE";
+          modeBadge.style.borderColor = "var(--green)";
+          modeBadge.style.color = "var(--green)";
+          addMsg("🌐 Online mode activated. Full AI available.", "system");
+          speakText("Online mode activated");
+        }
+      }
+
+      // ════════════════════════════════════════════
+      //  POMODORO TIMER
+      // ════════════════════════════════════════════
+      function startTimer(valueStr) {
+        if (state.timerInterval) clearInterval(state.timerInterval);
+        const match = valueStr.match(/(\d+)/);
+        if (!match) return;
+        let secs = parseInt(match[1]);
+        if (/minute|min/i.test(valueStr)) secs *= 60;
+        state.timerSeconds = secs;
+        const total = secs;
+        document.getElementById("timer-wrap").style.display = "block";
+
+        state.timerInterval = setInterval(() => {
+          state.timerSeconds--;
+          const m = Math.floor(state.timerSeconds / 60);
+          const s = state.timerSeconds % 60;
+          document.getElementById("timer-text").textContent =
+            String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+          const pct = 1 - state.timerSeconds / total;
+          const circ = 163;
+          document.getElementById("timer-ring").style.strokeDashoffset =
+            circ * pct;
+          if (state.timerSeconds <= 0) {
+            clearInterval(state.timerInterval);
+            document.getElementById("timer-wrap").style.display = "none";
+            addMsg("⏱ Timer khatam! Ding ding!", "system");
+            speakText("Timer finished! Well done!");
+          }
+        }, 1000);
+      }
+
+      // ════════════════════════════════════════════
+      //  NOTES
+      // ════════════════════════════════════════════
+      function renderNotes() {
+        const el = document.getElementById("notes-list");
+        if (!el) return;
+        el.innerHTML =
+          state.notes.length === 0
+            ? '<div style="color:var(--dim);font-size:11px">No notes yet. Say "note karo: ..."</div>'
+            : state.notes
+                .map(
+                  (n, i) => `
+      <div class="note-item">
+        <div>${escapeHtml(n.text)}</div>
+        <div style="color:var(--dim);font-size:9px;margin-top:4px">${n.time}</div>
+        <button class="note-del" onclick="deleteNote(${i})">×</button>
+      </div>`,
+                )
+                .join("");
+      }
+
+      function deleteNote(i) {
+        state.notes.splice(i, 1);
+        localStorage.setItem("nova-notes", JSON.stringify(state.notes));
+        renderNotes();
+      }
+
+      function clearNotes() {
+        state.notes = [];
+        localStorage.setItem("nova-notes", "[]");
+        renderNotes();
+        showToast("Notes cleared");
+      }
+
+      // ════════════════════════════════════════════
+      //  UI HELPERS
+      // ════════════════════════════════════════════
+      function sendText() {
+        const inp = document.getElementById("user-input");
+        const t = inp.value.trim();
+        if (!t) return;
+        inp.value = "";
+        processInput(t);
+      }
+
+      function quickSend(t) {
+        processInput(t);
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 2500);
+      }
+
+      function openSettings() {
+        document.getElementById("settings-panel").classList.add("open");
+      }
+      function closeSettings() {
+        document.getElementById("settings-panel").classList.remove("open");
+      }
+      function toggleNotes() {
+        document.getElementById("notes-panel").classList.toggle("open");
+      }
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", (e) => {
+        if (e.target.id === "user-input") {
+          if (e.key === "Enter") sendText();
+          return;
+        }
+        if (e.code === "Space") {
+          e.preventDefault();
+          startListening();
+        }
+        if (e.key === "Escape") {
+          stopListening();
+          closeSettings();
+        }
+        if (e.ctrlKey && e.key === "m") {
+          e.preventDefault();
+          sysCmd("mute");
+        }
+        if (e.ctrlKey && e.key === "a") {
+          e.preventDefault();
+          toggleAuto();
+        }
+      });
+      document.addEventListener("keyup", (e) => {
+        if (e.code === "Space" && !e.target.id === "user-input")
+          stopListening();
+      });
+
+      // ════════════════════════════════════════════
+      //  INIT
+      // ════════════════════════════════════════════
+      loadSettings();
+      addMsg(
+        "NOVA v2.0 online. Groq API key Settings mein daalo. Backend ke liye nova_backend.py run karo.",
+        "system",
+      );
+      addMsg(
+        "Namaste! Main NOVA hoon. Kaise madad kar sakta hoon? 🎤 AUTO button dabao hands-free ke liye!",
+        "nova",
+      );
+      speakText("NOVA online. How can I help you today?");
+    </script>
+  </body>
+</html>
